@@ -19,8 +19,9 @@ import {
 } from 'lucide-react'
 import './AdminDashboard.css'
 
-const API = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/admin`
-const COMPLAINT_API = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/complaints`
+const API = '/api/admin'
+const COMPLAINT_API = '/api/complaints'
+
 
 const initialProduct = {
   name: '',
