@@ -56,7 +56,7 @@ const Google = ({ size = 18 }) => (
   </svg>
 )
 
-const API = 'http://localhost:5000/api'
+const API = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api`
 const ADMIN_EMAIL = 'contact.khurram1@gmail.com'
 
 const authInputStyle = {

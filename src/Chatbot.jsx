@@ -32,7 +32,7 @@ const Chatbot = () => {
       const token = localStorage.getItem('newArrivalToken') || ''
 
       const response = await fetch(
-        'http://localhost:5000/api/chatbot/chat',
+        `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/chatbot/chat`,
         {
           method: 'POST',
           headers: {
