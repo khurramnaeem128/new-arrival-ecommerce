@@ -1,0 +1,221 @@
+
+/* =========================================
+   NEW ARRIVAL - GLOBAL ANIMATION SYSTEM
+   All website animations in one file
+========================================= */
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Global transitions */
+button,
+a,
+input,
+select,
+textarea,
+img,
+.product-card,
+.category-card,
+.feature-card,
+nav,
+header,
+footer {
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease,
+    color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+/* Page entrance */
+#root {
+  animation: pageEnter 0.8s ease both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Headings and text */
+h1,
+h2,
+h3,
+p {
+  animation: textEnter 0.7s ease both;
+}
+
+@keyframes textEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Buttons */
+button,
+.shop-btn {
+  transition: all 0.3s ease;
+}
+
+button:hover,
+.shop-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+button:active,
+.shop-btn:active {
+  transform: scale(0.96);
+}
+
+/* Links */
+a:hover {
+  opacity: 0.82;
+}
+
+/* Images */
+img {
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover img,
+.category-card:hover img {
+  transform: scale(1.06);
+}
+
+/* Product and category cards */
+.product-card,
+.category-card,
+.feature-card {
+  transition: all 0.35s ease;
+}
+
+.product-card:hover,
+.category-card:hover,
+.feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.10);
+}
+
+/* Navigation */
+nav,
+header {
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Modal overlays */
+.modal-overlay,
+.cart-overlay,
+.overlay {
+  animation: overlayEnter 0.3s ease both;
+}
+
+@keyframes overlayEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Modal and drawers */
+.modal,
+.cart-drawer,
+.checkout-modal,
+.product-modal {
+  animation: modalEnter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Inputs */
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  transition: box-shadow 0.25s ease;
+}
+
+/* Icons */
+button svg,
+a svg {
+  transition: transform 0.3s ease;
+}
+
+button:hover svg,
+a:hover svg {
+  transform: scale(1.12);
+}
+
+/* Admin dashboard */
+.admin-dashboard,
+.dashboard-content,
+.dashboard-card {
+  transition: all 0.3s ease;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-4px);
+}
+
+/* Chatbot */
+.chatbot,
+.chatbot-window {
+  animation: chatbotEnter 0.35s ease both;
+}
+
+@keyframes chatbotEnter {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #999;
+  border-radius: 20px;
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

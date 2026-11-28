@@ -47,6 +47,12 @@ const TikTok = ({ size = 18 }) => (
   </svg>
 )
 
+const WhatsApp = ({ size = 18 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
+    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .17 5.33.17 11.88c0 2.09.55 4.13 1.59 5.93L.07 24l6.34-1.66a11.9 11.9 0 0 0 5.64 1.43h.01c6.55 0 11.88-5.33 11.88-11.88 0-3.17-1.24-6.15-3.42-8.41ZM12.06 21.75a9.88 9.88 0 0 1-5.03-1.37l-.36-.21-3.76.99 1-3.66-.23-.38a9.86 9.86 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.87-9.89 9.87Zm5.43-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.8-1.49-1.78-1.66-2.08-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+  </svg>
+)
+
 const Google = ({ size = 18 }) => (
   <svg viewBox="0 0 48 48" width={size} height={size}>
     <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9z" />
@@ -56,7 +62,7 @@ const Google = ({ size = 18 }) => (
   </svg>
 )
 
-const API = '/api'
+const API = 'http://localhost:5001/api'
 const ADMIN_EMAIL = 'contact.khurram1@gmail.com'
 
 const authInputStyle = {
@@ -83,11 +89,9 @@ const categories = [
   'Beauty & Personal Care'
 ]
 
-// Only Shoes and Clothing require sizes.
 const requiresSize = product =>
   ['Shoes', 'Clothing'].includes(product?.category)
 
-// Calculate discount using original price and selling price.
 const getDiscountPercent = product => {
   const oldPrice = Number(
     product?.oldPrice ?? product?.old_price ?? 0
@@ -106,6 +110,7 @@ function App() {
   const [cart, setCart] = useState([])
   const [wishlist, setWishlist] = useState([])
   const [activeCategory, setActiveCategory] = useState('All Products')
+  const [currentPage, setCurrentPage] = useState('home')
   const [searchTerm, setSearchTerm] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
@@ -166,8 +171,7 @@ function App() {
 
   const [adminDashboardOpen, setAdminDashboardOpen] = useState(false)
 
-  // LOAD PRODUCTS FROM DATABASE.
-  // This function is also called after checkout to refresh stock.
+  // LOAD PRODUCTS FROM DATABASE
   const loadProducts = async () => {
     try {
       const response = await fetch(`${API}/products`)
@@ -378,8 +382,6 @@ function App() {
     setAuthMode('login')
   }
 
-  // Only return a colour that the customer has explicitly selected.
-  // Do not automatically select the first colour.
   const getSelectedColor = product =>
     selectedColors[product.id] || null
 
@@ -409,16 +411,13 @@ function App() {
   const addToCart = async product => {
     const selectedColor = getSelectedColor(product)
     const selectedSize = getSelectedSize(product)
-    console.log('ADDING PRODUCT:', product.id, product.name, product.category, product.colors)
 
-    // Colour is required only when this product has available colours.
     if (product.colors?.length > 0 && !selectedColor) {
       setSelectedProduct(product)
       setSelectionError('Please select a colour before adding this product to your cart.')
       return
     }
 
-    // Size is required for Shoes and Clothing.
     if (requiresSize(product) && !selectedSize) {
       setSelectedProduct(product)
       setSelectionError('Please select a size before adding this product to your cart.')
@@ -443,8 +442,7 @@ function App() {
           product_id: product.id,
           quantity: 1,
           selected_color: selectedColor?.name || null,
-          selected_size: selectedSize || null,
-          has_colors: product.colors?.length > 0
+          selected_size: selectedSize || null
         })
       })
 
@@ -572,8 +570,6 @@ function App() {
         payment_transaction_id: ''
       })
 
-      // Refresh products from the database after successful purchase.
-      // The backend has already decreased the stock.
       await loadProducts()
 
       const successMessage =
@@ -706,6 +702,23 @@ function App() {
     )
   }
 
+  // CATEGORY PAGE NAVIGATION
+  const openCategory = category => {
+    setActiveCategory(category)
+    setSearchTerm('')
+    setCurrentPage('category')
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const goHome = () => {
+    setCurrentPage('home')
+    setActiveCategory('All Products')
+    setSearchTerm('')
+    setMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   // FILTER PRODUCTS
   const filteredProducts = displayProducts.filter(product => {
     const matchesCategory =
@@ -732,18 +745,15 @@ function App() {
   // ADMIN DASHBOARD
   if (adminDashboardOpen) {
     return (
-      <>
-        <AdminDashboard
-          authToken={authToken}
-          onClose={() => setAdminDashboardOpen(false)}
-        />
-      </>
+      <AdminDashboard
+        authToken={authToken}
+        onClose={() => setAdminDashboardOpen(false)}
+      />
     )
   }
 
   return (
     <div className="website">
-      {/* ANNOUNCEMENT BAR */}
       <div className="announcement">
         <div className="announcement-top">
           <div className="announcement-marquee">
@@ -751,31 +761,6 @@ function App() {
               <Truck size={16} />
               <span>FREE DELIVERY ON ORDERS OF RS. 5,000 OR ABOVE →</span>
             </div>
-          </div>
-        </div>
-
-        <div className="announcement-bottom">
-          <div className="social-links announcement-social">
-            <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook">
-              <Facebook size={18} />
-            </a>
-            <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube">
-              <Youtube size={18} />
-            </a>
-            <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram">
-              <Instagram size={18} />
-            </a>
-            <a href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="TikTok" title="TikTok">
-              <TikTok size={18} />
-            </a>
-            <a href="https://www.google.com/" target="_blank" rel="noopener noreferrer" aria-label="Google" title="Google">
-              <Google size={18} />
-            </a>
-          </div>
-
-          <div className="announcement-contact">
-            <a href={`mailto:${ADMIN_EMAIL}`}>Support: {ADMIN_EMAIL}</a>
-            <a href="tel:03255476128">Contact: 03255476128</a>
           </div>
         </div>
       </div>
@@ -789,14 +774,14 @@ function App() {
           {menuOpen ? <X /> : <Menu />}
         </button>
 
-        <a href="#" className="brand">
+        <a href="#" className="brand" onClick={event => { event.preventDefault(); goHome() }}>
           NEW<span>ARRIVAL.</span>
         </a>
 
         <nav className={menuOpen ? 'nav-links open' : 'nav-links'}>
-          <a href="#" onClick={() => setMenuOpen(false)}>Home</a>
-          <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
-          <a href="#new-arrivals" onClick={() => setMenuOpen(false)}>New Arrivals</a>
+          <a href="#" onClick={event => { event.preventDefault(); goHome() }}>Home</a>
+          <a href="#categories" onClick={event => { event.preventDefault(); goHome(); setTimeout(() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' }), 0) }}>Categories</a>
+          <a href="#new-arrivals" onClick={event => { event.preventDefault(); openCategory('All Products') }}>New Arrivals</a>
           <a href="#about" onClick={() => setMenuOpen(false)}>About Us</a>
           <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
         </nav>
@@ -873,317 +858,414 @@ function App() {
       </header>
 
       <main>
-        <section className="hero-section">
-          <div className="hero-content">
-            <p className="eyebrow">THE COMPLETE SHOPPING DESTINATION</p>
+        {currentPage === 'home' && (
+          <>
+            <section className="hero-section">
+              <div className="hero-content">
+                <p className="eyebrow">THE COMPLETE SHOPPING DESTINATION</p>
 
-            <h1>
-              Discover More.
-              <br />
-              <span>Shop Better.</span>
-            </h1>
+                <h1>
+                  Discover More.
+                  <br />
+                  <span>Shop Better.</span>
+                </h1>
 
-            <p className="hero-description">
-              Explore premium products, the latest gadgets,
-              footwear, fashion and accessories — all in one place.
-            </p>
+                <p className="hero-description">
+                  Explore premium products, the latest gadgets,
+                  footwear, fashion and accessories — all in one place.
+                </p>
 
-            <a href="#new-arrivals" className="shop-btn">
-              EXPLORE COLLECTION <ArrowRight size={18} />
-            </a>
+                <button
+                  type="button"
+                  className="shop-btn"
+                  onClick={() => openCategory('All Products')}
+                  style={{ border: 0, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  EXPLORE COLLECTION <ArrowRight size={18} />
+                </button>
 
-            <div className="hero-note">
-              QUALITY PRODUCTS. EVERYDAY VALUE.
-            </div>
-          </div>
+                <div className="hero-note">
+                  QUALITY PRODUCTS. EVERYDAY VALUE.
+                </div>
+              </div>
 
-          <div className="hero-image">
-            <img
-              src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=1000"
-              alt="Premium sneakers product collection"
-            />
-            <div className="image-label">
-              NEW COLLECTION / 2026
-            </div>
-          </div>
-        </section>
+              <div className="hero-image">
+                <img
+                  src="https://www.bringitonline.in/uploads/2/2/4/5/22456530/product-photography-online-store-delhi-ncr-mumbai-product-photography-online-store-india-onp_orig.png"
 
-        <section className="features">
-          <div>
-            <Truck />
-            FREE SHIPPING
-            <span>On selected orders</span>
-          </div>
+                  alt="Premium sneakers product collection"
+                />
+                <div className="image-label">
+                  NEW COLLECTION / 2026
+                </div>
+              </div>
+            </section>
 
-          <div>
-            <ShieldCheck />
-            SECURE SHOPPING
-            <span>Safe shopping experience</span>
-          </div>
+            <section className="features">
+              <div>
+                <Truck />
+                FREE SHIPPING
+                <span>On selected orders</span>
+              </div>
 
-          <div>
-            <Headphones />
-            CUSTOMER SUPPORT
-            <span>We are here to help</span>
-            <a
-              href={`mailto:${ADMIN_EMAIL}`}
-              style={{
-                color: '#285f50',
-                fontSize: 12,
-                fontWeight: 700,
-                overflowWrap: 'anywhere'
-              }}
-            >
-              {ADMIN_EMAIL}
-            </a>
-          </div>
-        </section>
+              <div>
+                <ShieldCheck />
+                SECURE SHOPPING
+                <span>Safe shopping experience</span>
+              </div>
 
-        <section className="categories-section" id="categories">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">EXPLORE OUR STORE</p>
-              <h2>Shop by Category</h2>
-            </div>
+              <div>
+                <Headphones />
+                CUSTOMER SUPPORT
+                <span>We are here to help</span>
+                <a
+                  href={`mailto:${ADMIN_EMAIL}`}
+                  style={{
+                    color: '#285f50',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {ADMIN_EMAIL}
+                </a>
+              </div>
+            </section>
 
-            <a href="#new-arrivals">
-              View Products <ArrowRight size={16} />
-            </a>
-          </div>
+            <section className="categories-section" id="categories">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">EXPLORE OUR STORE</p>
+                  <h2>Shop by Category</h2>
+                </div>
 
-          <div className="category-grid">
-            <button
-              className="category-card fashion"
-              onClick={() => {
-                setActiveCategory('Clothing')
-                document.getElementById('new-arrivals')?.scrollIntoView({
-                  behavior: 'smooth'
-                })
-              }}
-            >
-              <span>01 / COLLECTION</span>
-              <h3>Fashion</h3>
-              <p>Explore Products →</p>
-            </button>
+                <button
+                  type="button"
+                  className="category-view-products"
+                  onClick={() => openCategory('All Products')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    border: 0,
+                    background: 'transparent',
+                    color: '#285f50',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  View Products <ArrowRight size={16} />
+                </button>
+              </div>
 
-            <button
-              className="category-card accessories"
-              onClick={() => {
-                setActiveCategory('Accessories')
-                document.getElementById('new-arrivals')?.scrollIntoView({
-                  behavior: 'smooth'
-                })
-              }}
-            >
-              <span>02 / ESSENTIALS</span>
-              <h3>Accessories</h3>
-              <p>Explore Products →</p>
-            </button>
-
-            <button
-              className="category-card electronics"
-              onClick={() => {
-                setActiveCategory('Electronics')
-                document.getElementById('new-arrivals')?.scrollIntoView({
-                  behavior: 'smooth'
-                })
-              }}
-            >
-              <span>03 / TECHNOLOGY</span>
-              <h3>Electronics</h3>
-              <p>Explore Products →</p>
-            </button>
-          </div>
-        </section>
-
-        <section className="products-section" id="new-arrivals">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">JUST LANDED</p>
-              <h2>New Arrivals</h2>
-            </div>
-
-            <p>Discover our latest product collection.</p>
-          </div>
-
-          <div className="product-toolbar">
-            <div className="search-box">
-              <Search size={19} />
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={event => setSearchTerm(event.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="category-filters">
-            {categories.map(category => (
-              <button
-                key={category}
-                className={
-                  activeCategory === category
-                    ? 'filter-btn active'
-                    : 'filter-btn'
-                }
-                onClick={() => setActiveCategory(category)}
+              <div
+                className="category-grid"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: 18
+                }}
               >
-                {category}
-              </button>
-            ))}
-          </div>
-
-          <div className="product-grid">
-            {filteredProducts.length > 0 ? (
-              filteredProducts.map(product => {
-                const discount = getDiscountPercent(product)
-                const oldPrice = Number(product.oldPrice || 0)
-                const selectedColor = getSelectedColor(product)
-
-                return (
-                  <article
-                    className="product-card"
-                    key={product.id}
-                    onClick={() => {
-                      setSelectedProduct(product)
-                      setSelectionError('')
+                {[
+                  { name: 'Shoes', label: '01 / FOOTWEAR', description: 'Step into everyday style', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #263b4a, #718b9a)' },
+                  { name: 'Clothing', label: '02 / FASHION', description: 'Refresh your wardrobe', image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #6b3d42, #c58b83)' },
+                  { name: 'Watches', label: '03 / TIMEPIECES', description: 'Find your perfect detail', image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #49443b, #a99b7e)' },
+                  { name: 'Electronics', label: '04 / TECHNOLOGY', description: 'Explore smart essentials', image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #243c50, #668aa7)' },
+                  { name: 'Bags', label: '05 / EVERYDAY CARRY', description: 'Carry what matters', image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #554538, #a98a6b)' },
+                  { name: 'Accessories', label: '06 / FINISHING TOUCHES', description: 'Complete your look', image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #51445e, #9585aa)' },
+                  { name: 'Home & Living', label: '07 / YOUR SPACE', description: 'Thoughtful home essentials', image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #40554a, #8aa08d)' },
+                  { name: 'Beauty & Personal Care', label: '08 / SELF CARE', description: 'Everyday care and beauty', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #714b60, #bd91a5)' },
+                  { name: 'All Products', label: '09 / THE FULL COLLECTION', description: 'Browse everything in store', image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&auto=format&fit=crop&q=85', background: 'linear-gradient(135deg, #173d32, #527c6b)' }
+                ].map(category => (
+                  <button
+                    key={category.name}
+                    type="button"
+                    className="category-card"
+                    onClick={() => openCategory(category.name)}
+                    style={{
+                      position: 'relative',
+                      isolation: 'isolate',
+                      overflow: 'hidden',
+                      background: category.background,
+                      minHeight: 250,
+                      width: '100%',
+                      padding: 0,
+                      borderRadius: 14,
+                      textAlign: 'left',
+                      color: '#fff',
+                      border: 0,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'flex-end',
+                      boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                      fontFamily: 'inherit'
                     }}
-                    style={{ cursor: 'pointer' }}
                   >
-                    <div className="product-image">
-                      <img
-                        src={getProductImage(product, selectedColor)}
-                        alt={`${product.name} - ${selectedColor?.name || ''}`}
-                      />
-
-                      <span className="new-tag">NEW</span>
-
-                      {discount > 0 && (
-                        <span className="discount-badge">
-                          {discount}% OFF
-                        </span>
-                      )}
-
-                      <button
-                        className="wishlist-btn"
-                        onClick={event => {
-                          event.stopPropagation()
-                          toggleWishlist(product.id)
-                        }}
-                        aria-label="Toggle wishlist"
-                      >
-                        <Heart
-                          fill={
-                            wishlist.includes(product.id)
-                              ? 'currentColor'
-                              : 'none'
-                          }
-                        />
-                      </button>
-
-                      <button
-                        className="add-btn"
-                        onClick={event => {
-                          event.stopPropagation()
-                          addToCart(product)
-                        }}
-                      >
-                        ADD TO CART +
-                      </button>
+                    <img
+                      src={category.image}
+                      alt={`${category.name} category`}
+                      loading="lazy"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        zIndex: -2,
+                        transition: 'transform 350ms ease'
+                      }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        zIndex: -1,
+                        background: 'linear-gradient(180deg, rgba(0,0,0,0.04) 10%, rgba(0,0,0,0.78) 100%)'
+                      }}
+                    />
+                    <div style={{ position: 'relative', zIndex: 1, padding: '22px 20px' }}>
+                      <span style={{ fontSize: 11, letterSpacing: 1.5, fontWeight: 700 }}>{category.label}</span>
+                      <h3 style={{ margin: '9px 0 5px', fontSize: 23, lineHeight: 1.2 }}>{category.name}</h3>
+                      <p style={{ margin: 0, fontSize: 13, opacity: 0.95 }}>{category.description} →</p>
                     </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
 
-                    <div className="product-info">
-                      <p>{product.category}</p>
-                      <h3>{product.name}</h3>
+        {currentPage === 'category' && (
+          <section className="products-section" id="new-arrivals">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">EXPLORE THE COLLECTION</p>
+                <h2>{activeCategory === 'All Products' ? 'All Products' : `${activeCategory} Collection`}</h2>
+              </div>
 
-                      <div className="price">
-                        Rs. {Number(product.price).toLocaleString()}
+              <p>Browse products from this collection.</p>
+            </div>
 
-                        {oldPrice > Number(product.price) && (
-                          <del className="old-price">
-                            Rs. {oldPrice.toLocaleString()}
-                          </del>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 12,
+                alignItems: 'center',
+                marginBottom: 22
+              }}
+            >
+              <button
+                type="button"
+                onClick={goHome}
+                style={{
+                  border: '1px solid #285f50',
+                  background: '#fff',
+                  color: '#285f50',
+                  borderRadius: 8,
+                  padding: '11px 16px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                ← Back to Categories
+              </button>
+
+              {activeCategory !== 'All Products' && (
+                <button
+                  type="button"
+                  onClick={() => openCategory('All Products')}
+                  style={{
+                    border: 0,
+                    background: '#285f50',
+                    color: '#fff',
+                    borderRadius: 8,
+                    padding: '11px 16px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  View All Products
+                </button>
+              )}
+            </div>
+
+            <div className="product-toolbar">
+              <div className="search-box">
+                <Search size={19} />
+                <input
+                  type="text"
+                  placeholder="Search products..."
+                  value={searchTerm}
+                  onChange={event => setSearchTerm(event.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="product-grid">
+              {filteredProducts.length > 0 ? (
+                filteredProducts.map(product => {
+                  const discount = getDiscountPercent(product)
+                  const oldPrice = Number(product.oldPrice || 0)
+                  const selectedColor = getSelectedColor(product)
+
+                  return (
+                    <article
+                      className="product-card"
+                      key={product.id}
+                      onClick={() => {
+                        setSelectedProduct(product)
+                        setSelectionError('')
+                      }}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="product-image">
+                        <img
+                          src={getProductImage(product, selectedColor)}
+                          alt={`${product.name} - ${selectedColor?.name || ''}`}
+                        />
+
+                        <span className="new-tag">NEW</span>
+
+                        {discount > 0 && (
+                          <span className="discount-badge">
+                            {discount}% OFF
+                          </span>
+                        )}
+
+                        <button
+                          className="wishlist-btn"
+                          onClick={event => {
+                            event.stopPropagation()
+                            toggleWishlist(product.id)
+                          }}
+                          aria-label="Toggle wishlist"
+                        >
+                          <Heart
+                            fill={
+                              wishlist.includes(product.id)
+                                ? 'currentColor'
+                                : 'none'
+                            }
+                          />
+                        </button>
+
+                        <button
+                          className="add-btn"
+                          onClick={event => {
+                            event.stopPropagation()
+                            addToCart(product)
+                          }}
+                        >
+                          ADD TO CART +
+                        </button>
+                      </div>
+
+                      <div className="product-info">
+                        <p>{product.category}</p>
+                        <h3>{product.name}</h3>
+
+                        <div className="price">
+                          Rs. {Number(product.price).toLocaleString()}
+
+                          {oldPrice > Number(product.price) && (
+                            <del className="old-price">
+                              Rs. {oldPrice.toLocaleString()}
+                            </del>
+                          )}
+                        </div>
+
+                        <div className="rating">
+                          <Star size={14} fill="currentColor" />
+                          {product.rating}
+                        </div>
+
+                        {product.colors?.length > 0 && (
+                          <>
+                            <div className="product-colors">
+                              {product.colors.map(color => (
+                                <button
+                                  key={color.name}
+                                  type="button"
+                                  className={
+                                    selectedColor?.name === color.name
+                                      ? 'color-swatch selected'
+                                      : 'color-swatch'
+                                  }
+                                  style={{ backgroundColor: color.hex }}
+                                  title={color.name}
+                                  aria-label={`Select ${color.name}`}
+                                  onClick={event => {
+                                    event.stopPropagation()
+                                    selectColor(product.id, color)
+                                  }}
+                                />
+                              ))}
+                            </div>
+
+                            <small className="selected-color-label">
+                              Color: {selectedColor?.name || 'Please select a colour'}
+                            </small>
+                          </>
                         )}
                       </div>
+                    </article>
+                  )
+                })
+              ) : (
+                <p className="no-products">
+                  No products found. Try another search.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
 
-                      <div className="rating">
-                        <Star size={14} fill="currentColor" />
-                        {product.rating}
-                      </div>
+        {currentPage === 'home' && (
+          <section className="about-section" id="about">
+            <p className="eyebrow">WELCOME TO NEW ARRIVAL</p>
 
-                      {product.colors?.length > 0 && (
-                        <>
-                          <div className="product-colors">
-                            {product.colors.map(color => (
-                              <button
-                                key={color.name}
-                                type="button"
-                                className={
-                                  selectedColor?.name === color.name
-                                    ? 'color-swatch selected'
-                                    : 'color-swatch'
-                                }
-                                style={{ backgroundColor: color.hex }}
-                                title={color.name}
-                                aria-label={`Select ${color.name}`}
-                                onClick={event => {
-                                  event.stopPropagation()
-                                  selectColor(product.id, color)
-                                }}
-                              />
-                            ))}
-                          </div>
+            <h2>
+              Everything You Need.
+              <br />
+              All in One Place.
+            </h2>
 
-                          <small className="selected-color-label">
-                            Color: {selectedColor?.name || 'Please select a colour'}
-                          </small>
-                        </>
-                      )}
-                    </div>
-                  </article>
-                )
-              })
-            ) : (
-              <p className="no-products">
-                No products found. Try another search.
-              </p>
-            )}
-          </div>
-        </section>
+            <p>
+              Explore quality products, discover great deals
+              and enjoy a better shopping experience.
+            </p>
 
-        <section className="about-section" id="about">
-          <p className="eyebrow">WELCOME TO NEW ARRIVAL</p>
+            <p style={{ marginTop: 18, color: '#285f50', fontWeight: 600 }}>
+              Need help? Email our support team:
+              {' '}
+              <a
+                href={`mailto:${ADMIN_EMAIL}`}
+                style={{
+                  textDecoration: 'underline',
+                  overflowWrap: 'anywhere'
+                }}
+              >
+                {ADMIN_EMAIL}
+              </a>
+            </p>
 
-          <h2>
-            Everything You Need.
-            <br />
-            All in One Place.
-          </h2>
-
-          <p>
-            Explore quality products, discover great deals
-            and enjoy a better shopping experience.
-          </p>
-
-          <p style={{ marginTop: 18, color: '#285f50', fontWeight: 600 }}>
-            Need help? Email our support team:
-            {' '}
-            <a
-              href={`mailto:${ADMIN_EMAIL}`}
+            <button
+              type="button"
+              className="shop-btn"
+              onClick={() => openCategory('All Products')}
               style={{
-                textDecoration: 'underline',
-                overflowWrap: 'anywhere'
+                border: 0,
+                cursor: 'pointer',
+                fontFamily: 'inherit'
               }}
             >
-              {ADMIN_EMAIL}
-            </a>
-          </p>
-
-          <a href="#new-arrivals" className="shop-btn">
-            START SHOPPING <ArrowRight size={18} />
-          </a>
-        </section>
+              START SHOPPING <ArrowRight size={18} />
+            </button>
+          </section>
+        )}
       </main>
 
       {/* PRODUCT DETAILS */}
@@ -1332,16 +1414,45 @@ function App() {
       )}
 
       {/* FOOTER / CONTACT */}
-      <footer id="contact">
+      <footer
+        id="contact"
+        style={{
+          background: '#111111',
+          color: '#ffffff',
+          padding: '55px 7% 25px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 30,
+          width: '100%',
+          boxSizing: 'border-box',
+          marginTop: 50,
+          textAlign: 'left'
+        }}
+      >
         <div>
-          <a href="#" className="brand">
-            NEW<span>ARRIVAL.</span>
+          <a
+            href="#"
+            className="brand"
+            onClick={event => { event.preventDefault(); goHome() }}
+            style={{
+              color: '#e5d4ae',
+              fontSize: 27,
+              fontWeight: 800,
+              textDecoration: 'none',
+              display: 'inline-block'
+            }}
+          >
+            NEW<span style={{ color: '#ffffff' }}>ARRIVAL.</span>
           </a>
 
-          <p>Your everyday shopping destination.</p>
+          <p style={{ color: '#cccccc', marginTop: 12 }}>
+            Your everyday shopping destination.
+          </p>
 
-          <div style={{ marginTop: 18 }}>
-            <strong style={{ display: 'block', marginBottom: 8 }}>
+          <div style={{ marginTop: 22 }}>
+            <strong style={{ display: 'block', marginBottom: 10 }}>
               Customer Support
             </strong>
 
@@ -1359,7 +1470,7 @@ function App() {
 
           <div
             className="social-links"
-            style={{ marginTop: 20 }}
+            style={{ justifyContent: 'flex-start', marginTop: 22 }}
           >
             <a
               href="https://www.facebook.com/"
@@ -1393,10 +1504,34 @@ function App() {
             >
               <Youtube size={18} />
             </a>
+
+            <a
+              href="https://www.tiktok.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Visit TikTok"
+              title="TikTok"
+              style={{ color: '#fff', borderColor: '#555' }}
+            >
+              <TikTok size={18} />
+            </a>
+
+            <a
+              href="https://wa.me/923255476128"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with us on WhatsApp"
+              title="WhatsApp"
+              style={{ color: '#fff', borderColor: '#555' }}
+            >
+              <WhatsApp size={18} />
+            </a>
           </div>
         </div>
 
-        <p>© 2026 NEW ARRIVAL. All rights reserved.</p>
+        <p style={{ color: '#aaaaaa', fontSize: 13, margin: 0 }}>
+          © 2026 NEW ARRIVAL. All rights reserved.
+        </p>
       </footer>
 
       {/* CART DRAWER */}

@@ -2,29 +2,32 @@
 const express = require('express')
 const cors = require('cors')
 const dotenv = require('dotenv')
-const { Pool } = require('pg')
 
 dotenv.config()
 
+const pool = require('./db')
+
 const app = express()
 
+// CORS Configuration
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5175',
+]
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true)
+    } else {
+      callback(new Error(`CORS blocked for origin: ${origin}`))
+    }
+  },
+  credentials: true,
+}))
+
 // Middleware
-app.use(cors())
 app.use(express.json())
-
-// PostgreSQL connection
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-})
-
-// Database error handling
-pool.on('error', (error) => {
-  console.error('Unexpected database error:', error.message)
-})
 
 // Home route
 app.get('/', (req, res) => {
@@ -55,29 +58,39 @@ app.get('/api/health', async (req, res) => {
 })
 
 // Authentication routes
-const authRoutes = require('./auth')
-app.use('/api/auth', authRoutes)
-const cartRoutes = require('./cart')
-app.use('/api/cart', cartRoutes)
-const orderRoutes = require('./orders')
-app.use('/api/orders', orderRoutes)
+app.use('/api/auth', require('./auth'))
 
-const adminRoutes = require('./admin')
-app.use('/api/admin', adminRoutes)
-const complaintRoutes = require('./complaints')
-app.use('/api/complaints', complaintRoutes)
+// Product routes
+app.use('/api/products', require('./products'))
 
-// Public products routes
-const productRoutes = require('./products')
-app.use('/api/products', productRoutes)
+// Cart routes
+app.use('/api/cart', require('./cart'))
 
-const chatbotRoutes = require('./chatbot')
-app.use('/api/chatbot', chatbotRoutes)
+// Order and checkout routes
+app.use('/api/orders', require('./orders'))
+
+// Admin dashboard routes
+app.use('/api/admin', require('./admin'))
+
+// Complaint routes
+app.use('/api/complaints', require('./complaints'))
+
+// Chatbot routes
+app.use('/api/chatbot', require('./chatbot'))
+
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('SERVER ERROR:', err.message)
+
+  res.status(500).json({
+    success: false,
+    message: 'Internal server error',
+  })
+})
 
 // Start server
 const PORT = process.env.PORT || 5000
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
+  console.log(`New Arrival Backend running on port ${PORT}`)
 })
-

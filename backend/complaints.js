@@ -1,21 +1,15 @@
 
 const express = require('express')
-const { Pool } = require('pg')
+const pool = require('./db')
+
 const {
   authenticateToken,
   requireAdmin
 } = require('./adminMiddleware')
+
 const { sendEmail } = require('./emailService')
 
 const router = express.Router()
-
-const pool = new Pool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT),
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-})
 
 // CUSTOMER AUTHENTICATION
 router.use(authenticateToken)
@@ -134,7 +128,7 @@ ${message.trim()}
       complaint
     })
   } catch (error) {
-    console.error('SUBMIT COMPLAINT:', error.message)
+    console.error('SUBMIT COMPLAINT:', error)
 
     res.status(500).json({
       success: false,
@@ -159,7 +153,7 @@ router.get('/my', async (req, res) => {
       complaints: result.rows
     })
   } catch (error) {
-    console.error('MY COMPLAINTS:', error.message)
+    console.error('MY COMPLAINTS:', error)
 
     res.status(500).json({
       success: false,
@@ -182,7 +176,7 @@ router.get('/admin', requireAdmin, async (req, res) => {
       complaints: result.rows
     })
   } catch (error) {
-    console.error('ADMIN COMPLAINTS:', error.message)
+    console.error('ADMIN COMPLAINTS:', error)
 
     res.status(500).json({
       success: false,
@@ -251,7 +245,7 @@ router.patch('/admin/:id', requireAdmin, async (req, res) => {
       complaint: result.rows[0]
     })
   } catch (error) {
-    console.error('UPDATE COMPLAINT:', error.message)
+    console.error('UPDATE COMPLAINT:', error)
 
     res.status(500).json({
       success: false,

@@ -1,6 +1,9 @@
+
 import { useState } from 'react'
 import { MessageCircle, X, Send } from 'lucide-react'
 import './Chatbot.css'
+
+const API_BASE_URL = 'http://localhost:5001/api'
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false)
@@ -10,7 +13,22 @@ const Chatbot = () => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Hello! Welcome to New Arrival. 😊 How can I help you today?'
+      text: `WELCOME TO NEW ARRIVAL
+
+Everything You Need.
+All in One Place.
+
+Explore quality products, discover great deals and enjoy a better shopping experience.
+
+Need help? Email our support team:`,
+      link: {
+        text: 'contact.khurram1@gmail.com',
+        href: 'mailto:contact.khurram1@gmail.com'
+      },
+      action: {
+        text: 'START SHOPPING',
+        href: '/#new-arrivals'
+      }
     }
   ])
 
@@ -18,6 +36,7 @@ const Chatbot = () => {
     event.preventDefault()
 
     const userMessage = message.trim()
+
     if (!userMessage || loading) return
 
     setMessages(prev => [
@@ -32,7 +51,7 @@ const Chatbot = () => {
       const token = localStorage.getItem('newArrivalToken') || ''
 
       const response = await fetch(
-        '/api/chatbot/chat',
+        `${API_BASE_URL}/chatbot/chat`,
         {
           method: 'POST',
           headers: {
@@ -48,7 +67,9 @@ const Chatbot = () => {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.message || 'Could not get a response.')
+        throw new Error(
+          data.message || 'Could not get a response.'
+        )
       }
 
       setMessages(prev => [
@@ -58,12 +79,15 @@ const Chatbot = () => {
           text: data.reply || 'Sorry, I could not understand that.'
         }
       ])
+
     } catch (error) {
+      console.error('Chatbot Error:', error)
+
       setMessages(prev => [
         ...prev,
         {
           role: 'assistant',
-          text: error.message || 'Something went wrong. Please try again.'
+          text: 'Sorry, the chatbot is temporarily unavailable. Please try again later.'
         }
       ])
     } finally {
@@ -73,26 +97,54 @@ const Chatbot = () => {
 
   return (
     <div className="chatbot-container">
+
       {isOpen && (
         <div className="chatbot-window">
+
           <div className="chatbot-header">
             <div>
               <strong>New Arrival Support</strong>
               <small>AI Assistant</small>
             </div>
 
-            <button onClick={() => setIsOpen(false)}>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close chatbot"
+            >
               <X />
             </button>
           </div>
 
           <div className="chatbot-messages">
+
             {messages.map((item, index) => (
               <div
                 key={index}
                 className={`chat-message ${item.role}`}
               >
-                {item.text}
+                <div style={{ whiteSpace: 'pre-line' }}>
+                  {item.text}
+                </div>
+
+                {item.link && (
+                  <div style={{ marginTop: '8px' }}>
+                    <a href={item.link.href}>
+                      {item.link.text}
+                    </a>
+                  </div>
+                )}
+
+                {item.action && (
+                  <div style={{ marginTop: '12px' }}>
+                    <a
+                      href={item.action.href}
+                      className="chatbot-shopping-link"
+                    >
+                      {item.action.text}
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
 
@@ -101,9 +153,13 @@ const Chatbot = () => {
                 Typing...
               </div>
             )}
+
           </div>
 
-          <form className="chatbot-input" onSubmit={sendMessage}>
+          <form
+            className="chatbot-input"
+            onSubmit={sendMessage}
+          >
             <input
               type="text"
               placeholder="Ask about products or orders..."
@@ -113,10 +169,15 @@ const Chatbot = () => {
               disabled={loading}
             />
 
-            <button type="submit" disabled={loading || !message.trim()}>
+            <button
+              type="submit"
+              disabled={loading || !message.trim()}
+              aria-label="Send message"
+            >
               <Send size={18} />
             </button>
           </form>
+
         </div>
       )}
 
@@ -127,6 +188,7 @@ const Chatbot = () => {
       >
         {isOpen ? <X /> : <MessageCircle />}
       </button>
+
     </div>
   )
 }

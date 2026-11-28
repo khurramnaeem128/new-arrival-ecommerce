@@ -1,17 +1,9 @@
 
 const express = require('express')
 const jwt = require('jsonwebtoken')
-const { Pool } = require('pg')
+const pool = require('./db')
 
 const router = express.Router()
-
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-})
 
 // CUSTOMER AUTHENTICATION
 const authenticateToken = (req, res, next) => {
@@ -65,6 +57,7 @@ router.get('/', authenticateToken, async (req, res) => {
     })
   } catch (error) {
     console.error('GET CART ERROR:', error.message)
+
     res.status(500).json({
       success: false,
       message: 'Could not load cart',
@@ -74,49 +67,50 @@ router.get('/', authenticateToken, async (req, res) => {
 
 // ADD PRODUCT TO CART
 router.post('/', authenticateToken, async (req, res) => {
+  const productId = Number(req.body.product_id)
+  const quantity = Number(req.body.quantity || 1)
+
+  const selectedColor =
+    typeof req.body.selected_color === 'string'
+      ? req.body.selected_color.trim()
+      : ''
+
+  const selectedSize =
+    typeof req.body.selected_size === 'string'
+      ? req.body.selected_size.trim()
+      : ''
+
+  // BASIC VALIDATION
+  if (
+    !Number.isInteger(productId) ||
+    productId <= 0 ||
+    !Number.isInteger(quantity) ||
+    quantity <= 0
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid product or quantity',
+    })
+  }
+
+  // COLOUR REQUIRED ONLY WHEN PRODUCT HAS COLOURS
+  if (req.body.has_colors === true && !selectedColor) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please select a product colour',
+    })
+  }
+
+  if (selectedColor.length > 50 || selectedSize.length > 20) {
+    return res.status(400).json({
+      success: false,
+      message: 'Colour or size is too long',
+    })
+  }
+
   const client = await pool.connect()
 
   try {
-    const productId = Number(req.body.product_id)
-    const quantity = Number(req.body.quantity || 1)
-
-    const selectedColor =
-      typeof req.body.selected_color === 'string'
-        ? req.body.selected_color.trim()
-        : ''
-
-    const selectedSize =
-      typeof req.body.selected_size === 'string'
-        ? req.body.selected_size.trim()
-        : ''
-
-    if (
-      !Number.isInteger(productId) ||
-      productId <= 0 ||
-      !Number.isInteger(quantity) ||
-      quantity <= 0
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid product or quantity',
-      })
-    }
-
-    // COLOUR IS REQUIRED
-    if (req.body.has_colors === true && !selectedColor) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please select a product colour',
-      })
-    }
-
-    if (selectedColor.length > 50 || selectedSize.length > 20) {
-      return res.status(400).json({
-        success: false,
-        message: 'Colour or size is too long',
-      })
-    }
-
     await client.query('BEGIN')
 
     const product = await client.query(
@@ -137,7 +131,7 @@ router.post('/', authenticateToken, async (req, res) => {
     }
 
     const productData = product.rows[0]
-    const category = String(productData.category).toLowerCase()
+    const category = String(productData.category || '').trim().toLowerCase()
 
     // SIZE REQUIRED FOR SHOES AND CLOTHING
     if (
@@ -152,6 +146,7 @@ router.post('/', authenticateToken, async (req, res) => {
       })
     }
 
+    // STOCK VALIDATION
     const stock = Number(productData.stock)
 
     const total = await client.query(
@@ -170,6 +165,7 @@ router.post('/', authenticateToken, async (req, res) => {
       })
     }
 
+    // CHECK EXISTING CART ITEM
     const existing = await client.query(
       `SELECT id, quantity
        FROM cart
@@ -178,7 +174,12 @@ router.post('/', authenticateToken, async (req, res) => {
          AND selected_color IS NOT DISTINCT FROM $3
          AND selected_size IS NOT DISTINCT FROM $4
        LIMIT 1`,
-      [req.user.id, productId, selectedColor, selectedSize || null]
+      [
+        req.user.id,
+        productId,
+        selectedColor || null,
+        selectedSize || null,
+      ]
     )
 
     let result
@@ -201,8 +202,8 @@ router.post('/', authenticateToken, async (req, res) => {
           req.user.id,
           productId,
           quantity,
-          selectedColor,
-          selectedSize || null
+          selectedColor || null,
+          selectedSize || null,
         ]
       )
     }

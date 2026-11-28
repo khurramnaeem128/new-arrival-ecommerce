@@ -186,24 +186,28 @@ a {
 }
 
 .hero-image {
-  height: 420px;
+  height: 380px;
   width: 100%;
   position: relative;
   overflow: hidden;
-  background: #e8e5df;
+  background: #f6f5f2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform .7s ease;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+  transition: none;
 }
 
 .hero-image:hover img {
-  transform: scale(1.05);
+  transform: none;
 }
-
 .image-label {
   position: absolute;
   bottom: 20px;
