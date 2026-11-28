@@ -62,7 +62,7 @@ const Google = ({ size = 18 }) => (
   </svg>
 )
 
-const API = 'http://localhost:5001/api'
+const API = '/api'
 const ADMIN_EMAIL = 'contact.khurram1@gmail.com'
 
 const authInputStyle = {

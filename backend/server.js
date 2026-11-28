@@ -10,22 +10,23 @@ const pool = require('./db')
 const app = express()
 
 // CORS Configuration
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:5175',
-]
+if (!process.env.VERCEL) {
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:5175',
+  ]
 
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true)
-    } else {
-      callback(new Error(`CORS blocked for origin: ${origin}`))
-    }
-  },
-  credentials: true,
-}))
-
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true)
+      } else {
+        callback(new Error(`CORS blocked for origin: ${origin}`))
+      }
+    },
+    credentials: true,
+  }))
+}
 // Middleware
 app.use(express.json())
 
