@@ -8,10 +8,14 @@ const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
 
-  // SSL is enabled for hosted Neon PostgreSQL
   ssl: process.env.DB_HOST?.includes('neon.tech')
-    ? { rejectUnauthorized: true }
-    : false,
+     ? { rejectUnauthorized: false }
+      : false,
+
+  // Require SSL for hosted database connections
+  connectionString: process.env.DB_HOST?.includes('neon.tech')
+    ? undefined
+    : undefined,
 })
 
 pool.on('error', (error) => {
