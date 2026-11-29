@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { MessageCircle, X, Send } from 'lucide-react'
 import './Chatbot.css'
 
-const API_BASE_URL = 'http://localhost:5001/api'
+const API_BASE_URL = '/api'
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false)
